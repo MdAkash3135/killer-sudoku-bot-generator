@@ -40,8 +40,7 @@ def generate(level: str, seed: int) -> dict:
         raise ValueError(f"level must be one of {LEVELS}, got {level!r}")
     target = TIER_OF_LEVEL[level]
     rng = random.Random(f"killer-sudoku:{level}:{int(seed)}")
-    print(rng)
-    print(f"Generating {level} puzzle for seed {seed}...")
+
 
     for _ in range(MAX_ATTEMPTS):
         solution = full_grid(rng)
