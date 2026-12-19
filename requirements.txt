@@ -1,0 +1,19 @@
+# web
+Django>=5.2,<5.3            # LTS
+channels>=4.3,<5
+channels-redis>=4.3,<5
+daphne>=4.2,<5
+whitenoise>=6.12,<7
+psycopg[binary]>=3.2,<4
+
+# background jobs
+celery[redis]>=5.5,<6
+
+# PDF
+reportlab>=4.4,<6
+
+# tests
+pytest>=8
+pytest-django>=4.9
+pytest-asyncio>=0.24
+pypdf>=5
