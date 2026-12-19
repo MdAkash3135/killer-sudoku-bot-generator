@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Killer Sudoku Draft</title>
+<style>
+  :root{
+    --bg:#f6f5f1; --card:#ffffff; --ink:#1d1d1b; --muted:#6b6a65; --line:#dedcd4;
+    --accent:#2f5d8a; --accent-soft:#e6eef6; --ok:#2e7d4f; --warn:#a8662a;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --bg:#17181a; --card:#202225; --ink:#ecebe6; --muted:#9a9993; --line:#34363a;
+      --accent:#7fb0de; --accent-soft:#1f2c3a; --ok:#6cc690; --warn:#e0a46a;
+    }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+  .wrap{max-width:1080px;margin:0 auto;padding:32px 16px 80px}
+  h1{font-size:28px;margin:0 0 4px}
+  h2{font-size:20px;margin:48px 0 12px;padding-top:8px;border-top:1px solid var(--line)}
+  h3{font-size:16px;margin:18px 0 6px}
+  p.lead{color:var(--muted);margin:0 0 20px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  @media (max-width:760px){.grid2,.grid3{grid-template-columns:1fr}}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+  code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px}
+  pre{background:var(--accent-soft);padding:14px;border-radius:8px;overflow:auto;margin:0}
+  .tag{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;background:var(--accent-soft);color:var(--accent);font-weight:600}
+  .muted{color:var(--muted)}
+  .flow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:14px}
+  .flow .box{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:8px 12px}
+  .flow .box b{display:block}
+  .flow .arrow{color:var(--muted)}
+  .flow .engine{border-color:var(--accent);background:var(--accent-soft)}
+  /* panel mock */
+  .panel label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+  .panel select,.panel input{width:100%;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);font:inherit}
+  .btn{margin-top:14px;padding:9px 16px;border:0;border-radius:6px;background:var(--accent);color:#fff;font-weight:600;cursor:pointer;font:inherit}
+  .btn:disabled{opacity:.5;cursor:default}
+  .bar{height:10px;background:var(--line);border-radius:99px;overflow:hidden;margin-top:14px}
+  .bar i{display:block;height:100%;width:0;background:var(--ok);transition:width .15s}
+  .status{font-size:13px;margin-top:6px;min-height:20px}
+  /* book pages */
+  .pages{display:flex;gap:20px;flex-wrap:wrap;justify-content:center}
+  .page{width:300px;aspect-ratio:6/9;background:#fff;color:#111;box-shadow:0 2px 10px rgba(0,0,0,.18);position:relative;border-radius:2px}
+  .page .inner{position:absolute;inset:7.5% 9% 8% 9%;outline:1px dashed #e8a0a0;display:flex;flex-direction:column;align-items:center}
+  .page .hdr{font:600 12px Georgia,serif;margin-bottom:6px;width:100%;display:flex;justify-content:space-between}
+  .page .num{position:absolute;bottom:3%;left:0;right:0;text-align:center;font:11px Georgia,serif;color:#444}
+  .page svg{width:100%}
+  .caption{text-align:center;font-size:12px;color:var(--muted);margin-top:6px}
+  .ok{color:var(--ok);font-weight:600}
+  ol li,ul li{margin:4px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>Killer Sudoku Book Generator — what they want</h1>
+<p class="lead">A plain-language breakdown of the test task, a clickable mock of the Django panel, a sample of the printed book, and the plan to build it in 2 days. Everything here is a static draft; the puzzle below is generated in your browser for illustration only (it is not uniqueness-checked).</p>
+
+<div class="card">
+  <h3 style="margin-top:0">In one sentence</h3>
+  <p style="margin:0">Build a web app where someone picks <b>Easy / Medium / Hard</b> and a <b>quantity</b>, clicks <b>Generate book</b>, watches a progress bar while a background worker creates that many <b>killer sudoku puzzles that each have exactly one solution</b>, and then downloads a <b>print-ready 6×9 inch PDF book</b> — all started with <code>docker compose up</code>, with the puzzle logic in a separate pure-Python package.</p>
+</div>
+
+<h2>1 · What is a killer sudoku?</h2>
+<div class="grid2">
+  <div>
+    <p>Normal sudoku rules (each row, column and 3×3 box holds 1–9 once), but usually <b>no starting digits</b>. Instead the grid is split into <b>cages</b> drawn with dashed lines. Each cage shows a small <b>sum</b> in its corner; the digits inside must add up to that sum and <b>can't repeat inside the cage</b>.</p>
+    <p>Example: a 2-cell cage with sum 3 must be {1,2}. A 2-cell cage with sum 17 must be {8,9}. Solving uses this arithmetic plus the fact that every row/column/box adds up to 45.</p>
+    <p class="muted">The hard part of the task isn't drawing — it's making sure every puzzle has <b>exactly one</b> solution, and grading difficulty by <b>how a human would solve it</b>.</p>
+  </div>
+  <div class="card" style="display:flex;justify-content:center">
+    <svg id="demoGrid" viewBox="0 0 370 370" style="max-width:340px;width:100%"></svg>
+  </div>
+</div>
+
+<h2>2 · The requirements, decoded</h2>
+<div class="card" style="padding:0;overflow:auto">
+<table>
+  <tr><th style="width:20%">They wrote</th><th style="width:45%">What it actually means</th><th>What you build</th></tr>
+  <tr><td><b>Generator</b></td><td>Create 9×9 killer puzzles. Cages have sums and no repeated digit. <b>Exactly one solution, proven by code</b> — e.g. ask a solver to find a 2nd solution; if it can't, it's unique.</td><td><code>killer_engine/generator.py</code> + <code>solver.py</code> (OR-Tools CP-SAT, or your own backtracking solver that counts solutions up to 2).</td></tr>
+  <tr><td><b>Difficulty</b></td><td>Easy/Medium/Hard must come from <b>what logic is needed to solve it</b>, not random cage sizes. Explain the method in the README.</td><td><code>killer_engine/logic.py</code> — a human-style solver that applies techniques in order and records which ones it needed → score.</td></tr>
+  <tr><td><b>Django panel</b></td><td>One page: level dropdown, quantity, “Generate book” button. Work runs in <b>Celery</b> (not in the web request), page shows <b>live progress</b>.</td><td>Django app <code>books/</code>: model <code>Book</code> (level, qty, status, progress, pdf), Celery task, JSON progress endpoint polled by JS.</td></tr>
+  <tr><td><b>PDF</b></td><td>Real print book: <b>6×9 in</b> trim, safe margins, page numbers, dashed cages with sums, <b>1 puzzle per page</b>, <b>all solutions at the back</b>.</td><td><code>books/pdf.py</code> using ReportLab (draws from the dict returned by <code>generate()</code>).</td></tr>
+  <tr><td><b>Docker</b></td><td>Reviewer types <code>docker compose up</code> and everything works — no manual steps.</td><td><code>docker-compose.yml</code>: <code>web</code> (Django), <code>worker</code> (Celery), <code>redis</code> (broker), optionally <code>db</code> (Postgres, or just SQLite).</td></tr>
+  <tr><td><b>Tests</b></td><td>Automated proof that every puzzle is unique and cages are valid.</td><td><code>pytest</code>: for many seeds × 3 levels → <code>verify()</code> is True, cages cover all 81 cells once, sums match solution, no repeats.</td></tr>
+  <tr><td><b>Engine package</b> (extra)</td><td>Puzzle logic must live in a <b>plain Python package with zero Django imports</b> so it can be reused in their bigger system.</td><td><code>killer_engine/</code> exposing <code>generate(level, seed)</code> and <code>verify(puzzle)</code>. Django and PDF code only call these.</td></tr>
+  <tr><td><b>Deterministic seed</b></td><td>Same <code>(level, seed)</code> → same puzzle, every time, every machine.</td><td>Use <code>random.Random(seed)</code> everywhere — never the global <code>random</code>, never time-based randomness, deterministic solver settings.</td></tr>
+  <tr><td><b>Deliver</b></td><td>GitHub repo + 5–10 min video (your voice + screen) explaining code and showing it run. You must understand every line.</td><td>README, clean commits, a recorded walkthrough.</td></tr>
+</table>
+</div>
+
+<h2>3 · Architecture</h2>
+<div class="card">
+  <div class="flow">
+    <div class="box"><b>Browser</b>panel page</div><span class="arrow">→ POST →</span>
+    <div class="box"><b>Django</b>creates Book row</div><span class="arrow">→ queue →</span>
+    <div class="box"><b>Redis</b>broker</div><span class="arrow">→</span>
+    <div class="box"><b>Celery worker</b>loop N times</div><span class="arrow">→ calls →</span>
+    <div class="box engine"><b>killer_engine</b>generate() · verify()</div><span class="arrow">→</span>
+    <div class="box"><b>PDF builder</b>ReportLab 6×9</div>
+  </div>
+  <p class="muted" style="margin:12px 0 0">The worker updates <code>Book.progress</code> after each puzzle. The page polls <code>/books/&lt;id&gt;/status/</code> every second and moves the bar. When done, a download link appears. The highlighted box is the only place puzzle logic lives.</p>
+</div>
+
+<h3>Suggested repo layout</h3>
+<pre>killer-sudoku-book/
+├── killer_engine/            # pure Python, NO django imports
+│   ├── __init__.py           # exports generate, verify
+│   ├── grid.py               # make a random full valid solution grid (seeded)
+│   ├── cages.py              # split grid into cages (no repeat digits)
+│   ├── solver.py             # count_solutions(cages, limit=2)  ← uniqueness proof
+│   ├── logic.py              # human-style solver → techniques used → score
+│   └── generator.py          # generate(level, seed) / verify(puzzle)
+├── webapp/                   # Django project (settings, celery.py, urls)
+├── books/                    # Django app: models, views, tasks.py, pdf.py, templates
+├── tests/
+│   ├── test_engine.py        # uniqueness, cage validity, determinism
+│   └── test_pdf.py           # PDF has N+N pages, size = 6x9in
+├── Dockerfile
+├── docker-compose.yml        # web + worker + redis
+├── requirements.txt
+└── README.md</pre>
+
+<h2>4 · The engine contract (what they'll plug in later)</h2>
+<div class="grid2">
+  <div>
+<pre>from killer_engine import generate, verify
+
+p = generate("hard", seed=42)
+assert verify(p)              # True = exactly one solution
+assert generate("hard", 42) == p   # deterministic</pre>
+    <h3>How <code>generate</code> works</h3>
+    <ol>
+      <li>Seeded RNG builds a full valid 9×9 solution.</li>
+      <li>Grow random cages (sizes depend on level), never repeating a digit in a cage. Sum = total of its solution digits.</li>
+      <li>Ask the solver for up to 2 solutions. If 2 → split/merge/reshape a cage (or add a given) and retry until exactly 1.</li>
+      <li>Run the logic solver to get the difficulty score. If it doesn't fall in the requested level's band, try the next attempt (still deterministic: attempt <i>k</i> uses <code>Random(seed)</code>'s stream).</li>
+      <li>Return a JSON-ready dict.</li>
+    </ol>
+    <p><code>verify(p)</code> re-runs the solver from the cages (ignoring the stored solution) and returns <code>count_solutions(...) == 1</code>, plus checks the stored solution matches.</p>
+  </div>
+  <div>
+    <div style="display:flex;justify-content:space-between;align-items:center"><b>Example return value</b><span class="tag" id="jsonTag">live from demo</span></div>
+    <pre id="jsonOut" style="max-height:440px;margin-top:8px"></pre>
+  </div>
+</div>
+
+<h2>5 · How to measure difficulty (the README section they'll read closely)</h2>
+<div class="card">
+  <p style="margin-top:0">Write a <b>human-style logic solver</b> that only uses named techniques, always trying the cheapest first. Record the hardest technique needed and how often each was used. That gives a score that reflects solving logic, not randomness.</p>
+  <table>
+    <tr><th>Tier</th><th>Technique</th><th>Weight</th></tr>
+    <tr><td>1</td><td>Naked single, hidden single; cage combinations that force a digit (e.g. 2-cell sum 3 → {1,2})</td><td>1</td></tr>
+    <tr><td>2</td><td>Rule of 45 (innies/outies on a row/col/box), cage-combination elimination, naked/hidden pairs</td><td>3</td></tr>
+    <tr><td>3</td><td>Pointing/claiming, triples, multi-unit 45 rules, cage-vs-cage interactions</td><td>8</td></tr>
+    <tr><td>4</td><td>Not solvable by the above → needs trial/backtracking</td><td>30</td></tr>
+  </table>
+  <div class="grid3" style="margin-top:14px">
+    <div class="card"><span class="tag">Easy</span><p style="margin:8px 0 0">Solvable with tier 1 only; mostly small cages, maybe a few given digits.</p></div>
+    <div class="card"><span class="tag">Medium</span><p style="margin:8px 0 0">Needs tier 2 (45-rule, pairs) but no tier 3/4.</p></div>
+    <div class="card"><span class="tag">Hard</span><p style="margin:8px 0 0">Needs tier 3 techniques (or a bounded amount of tier 4), bigger cages, no givens.</p></div>
+  </div>
+  <p class="muted" style="margin-bottom:0">Score = Σ(weight × times used). Level is decided by the hardest tier required; the score is stored as <code>difficulty_score</code> for ordering puzzles within the book (easiest first).</p>
+</div>
+
+<h2>6 · Mock of the Django panel</h2>
+<div class="grid2">
+  <div class="card panel">
+    <b>Generate a book</b>
+    <label for="lvl">Level</label>
+    <select id="lvl"><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option></select>
+    <label for="qty">Quantity</label>
+    <input id="qty" type="number" min="1" max="200" value="50">
+    <button class="btn" id="go">Generate book</button>
+    <div class="bar"><i id="barFill"></i></div>
+    <div class="status" id="status">Idle.</div>
+  </div>
+  <div class="card">
+    <b>Recent books</b>
+    <table id="books" style="margin-top:8px">
+      <tr><th>#</th><th>Level</th><th>Qty</th><th>Status</th><th></th></tr>
+      <tr><td>2</td><td>Hard</td><td>20</td><td class="ok">Done</td><td><a href="#book">PDF</a></td></tr>
+      <tr><td>1</td><td>Easy</td><td>50</td><td class="ok">Done</td><td><a href="#book">PDF</a></td></tr>
+    </table>
+    <p class="muted" style="font-size:13px">In the real app the button POSTs a form; Django saves a <code>Book</code> and calls <code>build_book.delay(book.id)</code>. The bar here is simulated.</p>
+  </div>
+</div>
+
+<h2 id="book">7 · Sample of the printed book (6 × 9 in)</h2>
+<p class="muted">Pink dashed outline = margin/safe area (not printed). Puzzle pages first, one per page; solution pages at the back. Page numbers at the bottom.</p>
+<div class="pages">
+  <div>
+    <div class="page"><div class="inner">
+      <div class="hdr"><span>Puzzle 1</span><span id="pLevel">Medium</span></div>
+      <svg id="pagePuzzle" viewBox="0 0 370 370"></svg>
+      <div style="font:11px Georgia,serif;margin-top:8px;color:#555">Difficulty score: <span id="pScore">—</span></div>
+    </div><div class="num">1</div></div>
+    <div class="caption">Puzzle page</div>
+  </div>
+  <div>
+    <div class="page"><div class="inner">
+      <div class="hdr"><span>Solutions</span><span>1–4</span></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%">
+        <div><svg id="sol1" viewBox="0 0 370 370"></svg><div style="font:10px Georgia;text-align:center">Puzzle 1</div></div>
+        <div><svg id="sol2" viewBox="0 0 370 370"></svg><div style="font:10px Georgia;text-align:center">Puzzle 2</div></div>
+        <div><svg id="sol3" viewBox="0 0 370 370"></svg><div style="font:10px Georgia;text-align:center">Puzzle 3</div></div>
+        <div><svg id="sol4" viewBox="0 0 370 370"></svg><div style="font:10px Georgia;text-align:center">Puzzle 4</div></div>
+      </div>
+    </div><div class="num" id="solPageNum">51</div></div>
+    <div class="caption">Solutions at the back (several per page is fine; or 1 per page)</div>
+  </div>
+</div>
+<p class="muted" style="text-align:center">Print tips for the README: 6×9 in = 432×648 pt; use ≥0.5 in outer margins and a slightly larger inner (gutter) margin, alternating left/right on odd/even pages for binding.</p>
+
+<h2>8 · Tests they expect</h2>
+<div class="card">
+<pre>@pytest.mark.parametrize("level", ["easy", "medium", "hard"])
+@pytest.mark.parametrize("seed", range(20))
+def test_unique_and_valid(level, seed):
+    p = generate(level, seed)
+    assert verify(p)                                    # exactly one solution
+    cells = [tuple(c) for cage in p["cages"] for c in cage["cells"]]
+    assert sorted(cells) == [(r, c) for r in range(9) for c in range(9)]  # cover all, no overlap
+    for cage in p["cages"]:
+        digits = [p["solution"][r][c] for r, c in cage["cells"]]
+        assert len(set(digits)) == len(digits)          # no repeats in cage
+        assert sum(digits) == cage["sum"]               # sum matches
+        assert is_connected(cage["cells"])              # cage is one shape
+
+def test_deterministic():
+    assert generate("medium", 7) == generate("medium", 7)
+
+def test_verify_rejects_non_unique():
+    p = generate("easy", 1); p["cages"] = merge_two_cages(p["cages"])
+    assert not verify(p)                                # proves verify isn't always True</pre>
+</div>
+
+<h2>9 · 2-day build plan</h2>
+<div class="grid2">
+  <div class="card">
+    <b>Day 1 — engine (the part that matters most)</b>
+    <ol>
+      <li>Seeded full-grid generator.</li>
+      <li>Cage builder + sums.</li>
+      <li>Solution counter (CP-SAT or bitmask backtracking, stop at 2).</li>
+      <li><code>generate</code> / <code>verify</code> with the uniqueness repair loop.</li>
+      <li>Logic solver + difficulty tiers.</li>
+      <li>pytest suite green.</li>
+    </ol>
+  </div>
+  <div class="card">
+    <b>Day 2 — product around it</b>
+    <ol>
+      <li>Django project, <code>Book</code> model, panel page.</li>
+      <li>Celery task + progress endpoint + JS polling.</li>
+      <li>ReportLab 6×9 PDF: cages (dashed, inset), sums, page numbers, solutions.</li>
+      <li>Dockerfile + compose (web, worker, redis); test fresh <code>docker compose up</code>.</li>
+      <li>README (setup, how it works, difficulty method).</li>
+      <li>Record the 5–10 min video.</li>
+    </ol>
+  </div>
+</div>
+
+<h2>10 · What the video should show</h2>
+<div class="card">
+  <ol style="margin:0">
+    <li><b>0:00</b> — <code>docker compose up</code> from a clean clone.</li>
+    <li><b>1:00</b> — Panel: pick Hard × 10, click Generate, show progress bar moving.</li>
+    <li><b>2:00</b> — Open the PDF: trim size, margins, dashed cages, page numbers, solutions at back.</li>
+    <li><b>3:00</b> — Code tour: <code>killer_engine</code> (no Django), how uniqueness is proven, seed determinism.</li>
+    <li><b>6:00</b> — Difficulty method in <code>logic.py</code> and README.</li>
+    <li><b>7:30</b> — Run <code>pytest</code> live, all green. Wrap up.</li>
+  </ol>
+</div>
+
+</div>
+
+<script>
+// ---- seeded RNG (mulberry32) ----
+function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function shuffle(a,r){for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+
+// full valid grid via backtracking
+function fullGrid(r){
+  const g=Array.from({length:9},()=>Array(9).fill(0));
+  function ok(y,x,v){for(let i=0;i<9;i++){if(g[y][i]===v||g[i][x]===v)return false}
+    const by=y-y%3,bx=x-x%3;for(let i=0;i<3;i++)for(let j=0;j<3;j++)if(g[by+i][bx+j]===v)return false;return true}
+  function fill(k){if(k===81)return true;const y=Math.floor(k/9),x=k%9;
+    for(const v of shuffle([1,2,3,4,5,6,7,8,9],r)){if(ok(y,x,v)){g[y][x]=v;if(fill(k+1))return true;g[y][x]=0}}return false}
+  fill(0);return g;
+}
+
+// grow cages with no repeated digits
+function makeCages(sol,r,level){
+  const maxSize={easy:3,medium:4,hard:5}[level];
+  const id=Array.from({length:9},()=>Array(9).fill(-1));const cages=[];
+  const order=shuffle([...Array(81).keys()],r);
+  for(const k of order){const y=Math.floor(k/9),x=k%9;if(id[y][x]!==-1)continue;
+    const target=2+Math.floor(r()*(maxSize-1));const cells=[[y,x]];const digits=new Set([sol[y][x]]);id[y][x]=cages.length;
+    while(cells.length<target){const opts=[];
+      for(const[cy,cx]of cells)for(const[dy,dx]of[[1,0],[-1,0],[0,1],[0,-1]]){const ny=cy+dy,nx=cx+dx;
+        if(ny>=0&&ny<9&&nx>=0&&nx<9&&id[ny][nx]===-1&&!digits.has(sol[ny][nx]))opts.push([ny,nx])}
+      if(!opts.length)break;const[ny,nx]=opts[Math.floor(r()*opts.length)];id[ny][nx]=cages.length;cells.push([ny,nx]);digits.add(sol[ny][nx])}
+    cells.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+    cages.push({cells,sum:cells.reduce((s,[a,b])=>s+sol[a][b],0)})}
+  return {cages,id};
+}
+
+function draw(svg,puz,showSol){
+  const S=40,O=5,d=4,NS="http://www.w3.org/2000/svg";svg.innerHTML="";
+  const el=(t,a)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);svg.appendChild(e);return e};
+  el("rect",{x:0,y:0,width:370,height:370,fill:"#fff"});
+  for(let i=0;i<=9;i++){const w=i%3===0?2.6:0.6;
+    el("line",{x1:O,y1:O+i*S,x2:O+9*S,y2:O+i*S,stroke:"#111","stroke-width":w});
+    el("line",{x1:O+i*S,y1:O,x2:O+i*S,y2:O+9*S,stroke:"#111","stroke-width":w})}
+  const id=puz.id,same=(y,x,y2,x2)=>y2>=0&&y2<9&&x2>=0&&x2<9&&id[y][x]===id[y2][x2];
+  if(!showSol){
+    const st={stroke:"#333","stroke-width":1.1,"stroke-dasharray":"3 2.5"};
+    for(let y=0;y<9;y++)for(let x=0;x<9;x++){const L=O+x*S,T=O+y*S,R=L+S,B=T+S;
+      const ext=(sideSame,cornerSame,edge,sign)=>sideSame?(cornerSame?edge+sign*d:edge):edge-sign*d;
+      if(!same(y,x,y-1,x))el("line",{...st,x1:ext(same(y,x,y,x-1),same(y,x,y-1,x-1),L,-1),y1:T+d,x2:ext(same(y,x,y,x+1),same(y,x,y-1,x+1),R,1),y2:T+d});
+      if(!same(y,x,y+1,x))el("line",{...st,x1:ext(same(y,x,y,x-1),same(y,x,y+1,x-1),L,-1),y1:B-d,x2:ext(same(y,x,y,x+1),same(y,x,y+1,x+1),R,1),y2:B-d});
+      if(!same(y,x,y,x-1))el("line",{...st,x1:L+d,y1:ext(same(y,x,y-1,x),same(y,x,y-1,x-1),T,-1),x2:L+d,y2:ext(same(y,x,y+1,x),same(y,x,y+1,x-1),B,1)});
+      if(!same(y,x,y,x+1))el("line",{...st,x1:R-d,y1:ext(same(y,x,y-1,x),same(y,x,y-1,x+1),T,-1),x2:R-d,y2:ext(same(y,x,y+1,x),same(y,x,y+1,x+1),B,1)});
+    }
+    for(const c of puz.cages){const[y,x]=c.cells[0];
+      el("rect",{x:O+x*S+2.5,y:O+y*S+2.5,width:String(c.sum).length*6+3,height:11,fill:"#fff"});
+      const t=el("text",{x:O+x*S+3.5,y:O+y*S+11.5,"font-size":10,"font-family":"Georgia,serif",fill:"#111"});t.textContent=c.sum}
+  }else{
+    for(let y=0;y<9;y++)for(let x=0;x<9;x++){const t=el("text",{x:O+x*S+S/2,y:O+y*S+S/2+8,"text-anchor":"middle","font-size":22,"font-family":"Georgia,serif",fill:"#111"});t.textContent=puz.solution[y][x]}
+  }
+}
+
+function demoPuzzle(level,seed){
+  const r=rng(seed*1000+({easy:1,medium:2,hard:3}[level]));
+  const solution=fullGrid(r);const {cages,id}=makeCages(solution,r,level);
+  const avg=81/cages.length;const score=Math.round({easy:20,medium:55,hard:110}[level]+avg*6+r()*10);
+  return {level,seed,solution,cages,id,score};
+}
+
+function render(){
+  const level=document.getElementById("lvl").value;
+  const p=demoPuzzle(level,42);
+  draw(document.getElementById("demoGrid"),p,false);
+  draw(document.getElementById("pagePuzzle"),p,false);
+  ["sol1","sol2","sol3","sol4"].forEach((s,i)=>draw(document.getElementById(s),i?demoPuzzle(level,42+i):p,true));
+  document.getElementById("pLevel").textContent=level[0].toUpperCase()+level.slice(1);
+  document.getElementById("pScore").textContent=p.score;
+  const qty=+document.getElementById("qty").value||50;document.getElementById("solPageNum").textContent=qty+1;
+  const out={level:p.level,seed:p.seed,
+    grid:"9x9 of 0s (empty) — or a few givens on Easy",
+    cages:p.cages.slice(0,3).map(c=>({cells:c.cells,sum:c.sum})).concat([`… ${p.cages.length-3} more`]),
+    solution:p.solution.map(r=>r.join("")),
+    difficulty:{level:p.level,score:p.score,techniques:{naked_single:41,hidden_single:18,cage_combo:12,rule_of_45:level==="easy"?0:4,pointing:level==="hard"?3:0}},
+    unique:true};
+  document.getElementById("jsonOut").textContent=JSON.stringify(out,null,2)
+    .replace(/\[\n\s+(\d),\n\s+(\d)\n\s+\]/g,"[$1,$2]");
+}
+document.getElementById("lvl").addEventListener("change",render);
+document.getElementById("qty").addEventListener("change",render);
+
+// fake progress
+document.getElementById("go").addEventListener("click",()=>{
+  const btn=document.getElementById("go"),bar=document.getElementById("barFill"),st=document.getElementById("status");
+  const qty=Math.max(1,Math.min(200,+document.getElementById("qty").value||50)),lvl=document.getElementById("lvl").value;
+  btn.disabled=true;let i=0;const steps=qty+3;
+  const t=setInterval(()=>{i++;
+    if(i<=qty){st.textContent=`Generating puzzle ${i}/${qty} — checking uniqueness & grading…`}
+    else if(i<steps){st.textContent="Building PDF (6×9 in)…"}
+    else{clearInterval(t);st.innerHTML='<span class="ok">Done.</span> <a href="#book">Download book.pdf</a>';btn.disabled=false;
+      const tb=document.getElementById("books"),row=tb.insertRow(1),n=tb.rows.length-1;
+      row.innerHTML=`<td>${n}</td><td>${lvl[0].toUpperCase()+lvl.slice(1)}</td><td>${qty}</td><td class="ok">Done</td><td><a href="#book">PDF</a></td>`}
+    bar.style.width=(100*i/steps)+"%"},Math.max(30,3000/steps));
+  bar.style.width="0";
+});
+render();
+</script>
+</body>
+</html>
