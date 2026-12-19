@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Make It Unique</title>
+<style>
+  :root{
+    --bg:#f6f5f1; --card:#ffffff; --ink:#1d1d1b; --muted:#6b6a65; --line:#dedcd4; --grid:#e9e7e0;
+    --box:#9c9a92; --accent:#2f5d8a; --accent-soft:#dbe7f3; --cand:#f6e3b8; --cand-ink:#8a5a12;
+    --bad:#c2412d; --bad-soft:#f7d9d2; --ok:#2e7d4f; --ok-soft:#d6efdf;
+    --partA:#cfe0f5; --partB:#d5efd9; --code-bg:#f1efe9; --hl:#fff1c2;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --bg:#17181a; --card:#202225; --ink:#ecebe6; --muted:#9a9993; --line:#34363a; --grid:#2c2e32;
+      --box:#6d6c67; --accent:#7fb0de; --accent-soft:#1f3347; --cand:#4a3a17; --cand-ink:#f0c674;
+      --bad:#ef8a73; --bad-soft:#4a2620; --ok:#6cc690; --ok-soft:#1d3a28;
+      --partA:#203a57; --partB:#1f4029; --code-bg:#1a1b1e; --hl:#3b3418;
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#17181a; --card:#202225; --ink:#ecebe6; --muted:#9a9993; --line:#34363a; --grid:#2c2e32;
+    --box:#6d6c67; --accent:#7fb0de; --accent-soft:#1f3347; --cand:#4a3a17; --cand-ink:#f0c674;
+    --bad:#ef8a73; --bad-soft:#4a2620; --ok:#6cc690; --ok-soft:#1d3a28;
+    --partA:#203a57; --partB:#1f4029; --code-bg:#1a1b1e; --hl:#3b3418;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+  .wrap{max-width:1120px;margin:0 auto;padding:28px 16px 80px}
+  h1{font-size:26px;margin:0 0 4px}
+  h2{font-size:19px;margin:40px 0 10px;padding-top:10px;border-top:1px solid var(--line)}
+  .lead{color:var(--muted);margin:0 0 18px;max-width:760px}
+  code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px}
+  p code, li code{background:var(--code-bg);padding:1px 5px;border-radius:4px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+
+  .toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+  .btn{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:7px;padding:6px 12px;font:inherit;cursor:pointer}
+  .btn:hover{border-color:var(--accent)}
+  .btn.primary{background:var(--accent);color:var(--card);border-color:var(--accent);min-width:84px}
+  select,input[type=range]{font:inherit;accent-color:var(--accent)}
+  select{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:7px;padding:5px 8px}
+  .spacer{flex:1}
+  label.small{color:var(--muted);font-size:13px;display:flex;gap:6px;align-items:center}
+
+  .stage{display:grid;grid-template-columns:minmax(0,430px) minmax(0,1fr);gap:16px;align-items:start}
+  @media (max-width:860px){.stage{grid-template-columns:minmax(0,1fr)}.stage>.card:first-child{max-width:460px;width:100%;margin:0 auto}}
+  svg#board{width:100%;height:auto;display:block}
+  .timeline{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 0}
+  .chip{font-size:12px;padding:2px 9px;border-radius:999px;border:1px solid var(--line);color:var(--muted);cursor:pointer;background:var(--card)}
+  .chip.on{background:var(--accent);border-color:var(--accent);color:var(--card)}
+  .chip.done{border-color:var(--ok);color:var(--ok)}
+  .chip.done.on{background:var(--ok);color:var(--card)}
+
+  pre.code{margin:0;background:var(--code-bg);border-radius:8px;padding:10px 0;overflow-x:auto;line-height:1.5}
+  pre.code .ln{display:block;padding:0 12px;white-space:pre;border-left:3px solid transparent;transition:background .25s}
+  pre.code .ln.on{background:var(--hl);border-left-color:var(--accent)}
+  .kw{color:#a34a8c}.fn{color:var(--accent)}.cm{color:var(--muted);font-style:italic}.nu{color:#b5651d}
+  @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .kw{color:#d68fc4}:root:not([data-theme="light"]) .nu{color:#e0a46a}}
+
+  .narr{margin-top:12px;padding:12px 14px;border-radius:8px;background:var(--accent-soft);min-height:84px}
+  .narr .phase{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:2px}
+  .narr p{margin:0}
+  .vars{margin-top:12px;display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:13px}
+  .vars dt{color:var(--muted);font-family:ui-monospace,Menlo,Consolas,monospace}
+  .vars dd{margin:0;font-family:ui-monospace,Menlo,Consolas,monospace;word-break:break-word}
+  .legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--muted);margin-top:10px}
+  .sw{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:4px;border:1px solid var(--line)}
+
+  .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+  @media (max-width:760px){.grid2{grid-template-columns:minmax(0,1fr)}}
+  ol.lines{padding-left:20px;margin:6px 0}
+  ol.lines li{margin:6px 0}
+  .note{border-left:3px solid var(--accent);padding:4px 12px;color:var(--ink);background:var(--card);border-radius:0 8px 8px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1><code style="font-size:22px">_make_unique</code>: splitting cages until there's one answer</h1>
+  <p class="lead">These are real runs of the generator in <code>killer_engine/generator.py</code>. Each round, the solver
+  looks for a second solution. If it finds one, the loop finds the cells where the two solutions differ, picks the biggest cage that touches them, and splits that cage in two.
+  Splitting gives the solver more sums to work with, so the extra solution eventually goes away.</p>
+
+  <div class="toolbar">
+    <button class="btn" id="prev" title="Previous step (←)">◀ Prev</button>
+    <button class="btn primary" id="play" title="Play / pause (space)">▶ Play</button>
+    <button class="btn" id="next" title="Next step (→)">Next ▶</button>
+    <button class="btn" id="restart" title="Back to the start">↺</button>
+    <label class="small">speed <input type="range" id="speed" min="0.5" max="3" step="0.25" value="1"></label>
+    <span class="spacer"></span>
+    <label class="small">example
+      <select id="example"></select>
+    </label>
+    <label class="small"><input type="checkbox" id="digits" checked> digits</label>
+  </div>
+
+  <div class="stage">
+    <div class="card">
+      <svg id="board" viewBox="0 0 412 412" role="img" aria-label="Killer sudoku board"></svg>
+      <div class="timeline" id="timeline"></div>
+      <div class="legend">
+        <span><span class="sw" style="background:var(--bad-soft);border-color:var(--bad)"></span>solutions differ</span>
+        <span><span class="sw" style="background:var(--cand)"></span>candidate cage</span>
+        <span><span class="sw" style="background:var(--accent-soft);border-color:var(--accent)"></span>chosen cage k</span>
+        <span><span class="sw" style="background:var(--partA)"></span><span class="sw" style="background:var(--partB)"></span>new halves</span>
+      </div>
+    </div>
+    <div>
+      <div class="card">
+        <pre class="code mono" id="code"></pre>
+      </div>
+      <div class="narr" id="narr"><div class="phase" id="phase"></div><p id="text"></p></div>
+      <dl class="vars card" id="vars"></dl>
+    </div>
+  </div>
+
+  <h2>What the function does, line by line</h2>
+  <div class="grid2">
+    <div>
+      <ol class="lines">
+        <li><b><code>count_solutions(..., limit=2)</code></b> runs the exact solver, but stops once it has found <b>2</b> solutions. We only need to know "one" or "more than one", so there's no point counting further.
+          The sums come from <code>solution</code>, so <code>solution</code> always fits the cages. That means the count is never 0.</li>
+        <li><b><code>if count == 1: return cages</code></b>: the solver searched everything and found only our solution, so the puzzle is proven unique.</li>
+        <li><b><code>other = next(s for s in found if s != solution)</code></b>: <code>found</code> holds two grids. One is ours; the other is the extra solution.</li>
+        <li><b><code>diff</code></b> lists the cell indexes (0–80, <code>row*9+col</code>) where the two grids disagree. The puzzle's clues can't tell those cells apart, so that's where it is ambiguous.</li>
+      </ol>
+    </div>
+    <div>
+      <ol class="lines" start="5">
+        <li><b>Candidates</b>: cages with more than one cell that contain at least one <code>diff</code> cell. A 1-cell cage can't be split.</li>
+        <li><b><code>key=(len, -k)</code></b>: <code>max</code> picks the <b>largest</b> candidate. If two are the same size, <code>-k</code> makes it pick the one with the <b>lower index</b>. That way the same seed always gives the same puzzle.</li>
+        <li><b><code>focus</code></b> is the first <code>diff</code> cell inside that cage. <code>split_cage</code> builds a BFS tree starting from it, then cuts the tree edge that gives the two most equal halves. Cutting one edge of a tree always leaves two connected pieces.</li>
+        <li><b><code>_split</code></b> puts the two halves where the old cage was, and the loop starts again. Each half gets its own sum, taken from <code>solution</code>.</li>
+      </ol>
+    </div>
+  </div>
+
+  <h2>Why it always stops, and why some rounds repeat</h2>
+  <div class="grid2">
+    <div class="note">
+      <p><b>The loop always ends.</b> Each round adds one cage, and splitting never removes information.
+      In the worst case every cage ends up as a single cell, and the puzzle is just a filled-in grid, which has one solution.
+      Also, <code>max()</code> always has a candidate to pick. If every diff cell were in a 1-cell cage, <code>other</code> would put a different digit in a cage whose sum is that one digit, which can't happen.</p>
+    </div>
+    <div class="note">
+      <p><b>One split may not be enough.</b> After a split, <code>other</code> survives if its digits still add up to the new sums. That happens, for example, when its changed digits swap places within the same half.
+      In the <i>hard · seed 2</i> example, round 2 finds the same 14 differing cells as round 1. The loop doesn't care: it just splits again until the solver reports 1.</p>
+    </div>
+  </div>
+  <p class="lead" style="margin-top:16px">Why the <i>biggest</i> cage? Big cages give the least information: many digit combinations add up to a large sum over many cells. Splitting a big cage adds the most information, and it is less likely to create a 1-cell cage, which gives a digit away.
+  (Later, <code>generate()</code> throws the puzzle away if it ends up with more than 3 of those.)</p>
+</div>
+
+<script type="application/json" id="data">[{"level": "easy", "seed": 7, "solution": [9, 7, 8, 3, 6, 4, 5, 2, 1, 5, 6, 4, 2, 9, 1, 7, 8, 3, 1, 3, 2, 5, 8, 7, 4, 6, 9, 8, 1, 7, 6, 3, 5, 9, 4, 2, 2, 5, 3, 7, 4, 9, 6, 1, 8, 6, 4, 9, 8, 1, 2, 3, 5, 7, 4, 9, 6, 1, 2, 3, 8, 7, 5, 7, 8, 1, 9, 5, 6, 2, 3, 4, 3, 2, 5, 4, 7, 8, 1, 9, 6], "steps": [{"cages": [[0, 1, 10], [2, 3, 12], [4, 5, 13], [6, 7, 14, 15], [8, 17, 26], [9, 18, 27], [11, 20], [16, 25], [19, 28, 37], [21, 29, 30], [22, 31, 40], [23, 24, 32], [33, 42], [34, 43], [35, 44], [36, 45], [38, 47], [39, 48], [41, 50, 51], [46, 55, 56], [49, 58, 59], [52, 53], [54, 63], [57, 66, 75], [60, 68, 69, 78], [61, 62, 70], [64, 65, 74], [67, 76, 77], [71, 79, 80], [72, 73]], "sums": [22, 13, 19, 15, 13, 14, 6, 14, 9, 18, 15, 16, 15, 5, 10, 8, 12, 15, 14, 19, 6, 12, 11, 14, 17, 15, 14, 20, 19, 5], "count": 2, "other": [9, 7, 8, 3, 6, 4, 5, 2, 1, 5, 6, 4, 2, 9, 1, 7, 8, 3, 1, 3, 2, 5, 8, 7, 4, 6, 9, 8, 1, 7, 6, 3, 5, 9, 4, 2, 2, 5, 3, 7, 4, 9, 6, 1, 8, 6, 4, 9, 8, 1, 2, 3, 7, 5, 4, 9, 6, 1, 2, 3, 8, 5, 7, 7, 8, 1, 9, 5, 6, 2, 3, 4, 3, 2, 5, 4, 7, 8, 1, 9, 6], "diff": [52, 53, 61, 62], "candidates": [21, 25], "k": 25, "focus": 61, "tree": {"edges": [[62, 61], [70, 61]], "cut": [62, 61], "size": 1}, "parts": [[62], [61, 70]]}, {"cages": [[0, 1, 10], [2, 3, 12], [4, 5, 13], [6, 7, 14, 15], [8, 17, 26], [9, 18, 27], [11, 20], [16, 25], [19, 28, 37], [21, 29, 30], [22, 31, 40], [23, 24, 32], [33, 42], [34, 43], [35, 44], [36, 45], [38, 47], [39, 48], [41, 50, 51], [46, 55, 56], [49, 58, 59], [52, 53], [54, 63], [57, 66, 75], [60, 68, 69, 78], [62], [61, 70], [64, 65, 74], [67, 76, 77], [71, 79, 80], [72, 73]], "sums": [22, 13, 19, 15, 13, 14, 6, 14, 9, 18, 15, 16, 15, 5, 10, 8, 12, 15, 14, 19, 6, 12, 11, 14, 17, 5, 10, 14, 20, 19, 5], "count": 1}]}
+,
+{"level": "hard", "seed": 2, "solution": [9, 4, 7, 5, 6, 8, 3, 2, 1, 3, 1, 8, 9, 2, 7, 6, 4, 5, 6, 2, 5, 3, 1, 4, 8, 7, 9, 7, 3, 9, 2, 5, 1, 4, 6, 8, 5, 8, 4, 7, 3, 6, 1, 9, 2, 2, 6, 1, 4, 8, 9, 5, 3, 7, 8, 9, 6, 1, 4, 2, 7, 5, 3, 4, 5, 2, 8, 7, 3, 9, 1, 6, 1, 7, 3, 6, 9, 5, 2, 8, 4], "steps": [{"cages": [[0, 1], [2, 3, 9, 10, 11], [4, 5, 13], [6, 7, 8], [12, 20, 21, 22, 23], [14, 15, 24, 33, 42], [16, 25], [17, 26, 35], [18, 19, 27, 28], [29, 37, 38, 39, 47], [30, 31, 32, 40, 49], [34, 43, 44], [36, 45, 54], [41, 50, 59], [46, 55, 63, 64], [48, 56, 57, 66], [51, 60, 69, 70, 78], [52, 53, 61], [58, 67, 76], [62, 71, 79, 80], [65, 74, 75], [68, 77], [72, 73]], "sums": [13, 24, 16, 6, 22, 26, 11, 22, 18, 29, 19, 17, 15, 17, 24, 19, 24, 15, 20, 21, 11, 8, 8], "count": 2, "other": [4, 9, 7, 5, 6, 8, 3, 2, 1, 1, 3, 8, 9, 2, 7, 6, 4, 5, 6, 2, 5, 3, 1, 4, 8, 7, 9, 3, 7, 9, 2, 5, 1, 4, 6, 8, 5, 8, 4, 7, 3, 6, 1, 9, 2, 2, 6, 1, 4, 8, 9, 5, 3, 7, 8, 4, 6, 1, 7, 2, 9, 5, 3, 9, 5, 2, 8, 4, 3, 7, 1, 6, 7, 1, 3, 6, 9, 5, 2, 8, 4], "diff": [0, 1, 9, 10, 27, 28, 55, 58, 60, 63, 67, 69, 72, 73], "candidates": [0, 1, 8, 14, 16, 18, 22], "k": 1, "focus": 9, "tree": {"edges": [[10, 9], [11, 10], [2, 11], [3, 2]], "cut": [2, 11], "size": 2}, "parts": [[2, 3], [9, 10, 11]]}, {"cages": [[0, 1], [2, 3], [9, 10, 11], [4, 5, 13], [6, 7, 8], [12, 20, 21, 22, 23], [14, 15, 24, 33, 42], [16, 25], [17, 26, 35], [18, 19, 27, 28], [29, 37, 38, 39, 47], [30, 31, 32, 40, 49], [34, 43, 44], [36, 45, 54], [41, 50, 59], [46, 55, 63, 64], [48, 56, 57, 66], [51, 60, 69, 70, 78], [52, 53, 61], [58, 67, 76], [62, 71, 79, 80], [65, 74, 75], [68, 77], [72, 73]], "sums": [13, 12, 12, 16, 6, 22, 26, 11, 22, 18, 29, 19, 17, 15, 17, 24, 19, 24, 15, 20, 21, 11, 8, 8], "count": 2, "other": [4, 9, 7, 5, 6, 8, 3, 2, 1, 1, 3, 8, 9, 2, 7, 6, 4, 5, 6, 2, 5, 3, 1, 4, 8, 7, 9, 3, 7, 9, 2, 5, 1, 4, 6, 8, 5, 8, 4, 7, 3, 6, 1, 9, 2, 2, 6, 1, 4, 8, 9, 5, 3, 7, 8, 4, 6, 1, 7, 2, 9, 5, 3, 9, 5, 2, 8, 4, 3, 7, 1, 6, 7, 1, 3, 6, 9, 5, 2, 8, 4], "diff": [0, 1, 9, 10, 27, 28, 55, 58, 60, 63, 67, 69, 72, 73], "candidates": [0, 2, 9, 15, 17, 19, 23], "k": 17, "focus": 60, "tree": {"edges": [[51, 60], [69, 60], [70, 69], [78, 69]], "cut": [69, 60], "size": 3}, "parts": [[69, 70, 78], [51, 60]]}, {"cages": [[0, 1], [2, 3], [9, 10, 11], [4, 5, 13], [6, 7, 8], [12, 20, 21, 22, 23], [14, 15, 24, 33, 42], [16, 25], [17, 26, 35], [18, 19, 27, 28], [29, 37, 38, 39, 47], [30, 31, 32, 40, 49], [34, 43, 44], [36, 45, 54], [41, 50, 59], [46, 55, 63, 64], [48, 56, 57, 66], [69, 70, 78], [51, 60], [52, 53, 61], [58, 67, 76], [62, 71, 79, 80], [65, 74, 75], [68, 77], [72, 73]], "sums": [13, 12, 12, 16, 6, 22, 26, 11, 22, 18, 29, 19, 17, 15, 17, 24, 19, 12, 12, 15, 20, 21, 11, 8, 8], "count": 2, "other": [9, 4, 7, 5, 6, 8, 3, 2, 1, 1, 3, 8, 9, 2, 7, 6, 4, 5, 6, 2, 5, 3, 1, 4, 8, 7, 9, 3, 7, 9, 2, 5, 1, 4, 6, 8, 5, 8, 4, 7, 3, 6, 1, 9, 2, 2, 6, 1, 4, 8, 9, 5, 3, 7, 8, 9, 6, 1, 4, 2, 7, 5, 3, 4, 5, 2, 8, 7, 3, 9, 1, 6, 7, 1, 3, 6, 9, 5, 2, 8, 4], "diff": [9, 10, 27, 28, 72, 73], "candidates": [2, 9, 24], "k": 9, "focus": 27, "tree": {"edges": [[18, 27], [28, 27], [19, 18]], "cut": [18, 27], "size": 2}, "parts": [[18, 19], [27, 28]]}, {"cages": [[0, 1], [2, 3], [9, 10, 11], [4, 5, 13], [6, 7, 8], [12, 20, 21, 22, 23], [14, 15, 24, 33, 42], [16, 25], [17, 26, 35], [18, 19], [27, 28], [29, 37, 38, 39, 47], [30, 31, 32, 40, 49], [34, 43, 44], [36, 45, 54], [41, 50, 59], [46, 55, 63, 64], [48, 56, 57, 66], [69, 70, 78], [51, 60], [52, 53, 61], [58, 67, 76], [62, 71, 79, 80], [65, 74, 75], [68, 77], [72, 73]], "sums": [13, 12, 12, 16, 6, 22, 26, 11, 22, 8, 10, 29, 19, 17, 15, 17, 24, 19, 12, 12, 15, 20, 21, 11, 8, 8], "count": 2, "other": [9, 4, 7, 5, 6, 8, 3, 2, 1, 1, 3, 8, 9, 2, 7, 6, 4, 5, 6, 2, 5, 3, 1, 4, 8, 7, 9, 3, 7, 9, 2, 5, 1, 4, 6, 8, 5, 8, 4, 7, 3, 6, 1, 9, 2, 2, 6, 1, 4, 8, 9, 5, 3, 7, 8, 9, 6, 1, 4, 2, 7, 5, 3, 4, 5, 2, 8, 7, 3, 9, 1, 6, 7, 1, 3, 6, 9, 5, 2, 8, 4], "diff": [9, 10, 27, 28, 72, 73], "candidates": [2, 10, 25], "k": 2, "focus": 9, "tree": {"edges": [[10, 9], [11, 10]], "cut": [10, 9], "size": 2}, "parts": [[10, 11], [9]]}, {"cages": [[0, 1], [2, 3], [10, 11], [9], [4, 5, 13], [6, 7, 8], [12, 20, 21, 22, 23], [14, 15, 24, 33, 42], [16, 25], [17, 26, 35], [18, 19], [27, 28], [29, 37, 38, 39, 47], [30, 31, 32, 40, 49], [34, 43, 44], [36, 45, 54], [41, 50, 59], [46, 55, 63, 64], [48, 56, 57, 66], [69, 70, 78], [51, 60], [52, 53, 61], [58, 67, 76], [62, 71, 79, 80], [65, 74, 75], [68, 77], [72, 73]], "sums": [13, 12, 9, 3, 16, 6, 22, 26, 11, 22, 8, 10, 29, 19, 17, 15, 17, 24, 19, 12, 12, 15, 20, 21, 11, 8, 8], "count": 1}]}
+,
+{"level": "medium", "seed": 13, "solution": [1, 7, 4, 9, 3, 2, 5, 8, 6, 3, 9, 5, 4, 6, 8, 7, 1, 2, 8, 2, 6, 1, 5, 7, 9, 4, 3, 6, 8, 7, 3, 4, 9, 2, 5, 1, 4, 5, 3, 8, 2, 1, 6, 9, 7, 9, 1, 2, 6, 7, 5, 4, 3, 8, 7, 3, 1, 2, 9, 4, 8, 6, 5, 2, 6, 9, 5, 8, 3, 1, 7, 4, 5, 4, 8, 7, 1, 6, 3, 2, 9], "steps": [{"cages": [[0, 9, 18], [1, 10], [2, 3, 11], [4, 12, 13], [5, 6, 14], [7, 8, 16, 17, 25], [15, 24], [19, 20, 21, 28, 29], [22, 23, 32], [26, 35], [27, 36, 37, 38], [30, 31, 39, 47, 48], [33, 34, 42, 43, 51], [40, 41, 49], [44, 53], [45, 46, 54], [50, 58, 59], [52, 61], [55, 56, 65], [57, 66], [60, 69, 70], [62, 71], [63, 72], [64, 73, 74, 75], [67, 68, 76, 77], [78, 79, 80]], "sums": [12, 16, 18, 13, 15, 21, 16, 24, 21, 4, 18, 23, 26, 10, 15, 17, 18, 9, 13, 7, 16, 9, 7, 25, 18, 14], "count": 2, "other": [1, 7, 4, 9, 3, 2, 5, 8, 6, 3, 9, 5, 6, 4, 8, 7, 1, 2, 8, 2, 6, 1, 5, 7, 9, 4, 3, 4, 8, 7, 3, 6, 9, 2, 5, 1, 6, 5, 3, 8, 2, 1, 4, 9, 7, 9, 1, 2, 4, 7, 5, 6, 3, 8, 7, 3, 1, 2, 9, 4, 8, 6, 5, 2, 6, 9, 5, 8, 3, 1, 7, 4, 5, 4, 8, 7, 1, 6, 3, 2, 9], "diff": [12, 13, 27, 31, 36, 42, 48, 51], "candidates": [3, 10, 11, 12], "k": 11, "focus": 31, "tree": {"edges": [[30, 31], [39, 30], [48, 39], [47, 48]], "cut": [39, 30], "size": 3}, "parts": [[39, 47, 48], [30, 31]]}, {"cages": [[0, 9, 18], [1, 10], [2, 3, 11], [4, 12, 13], [5, 6, 14], [7, 8, 16, 17, 25], [15, 24], [19, 20, 21, 28, 29], [22, 23, 32], [26, 35], [27, 36, 37, 38], [39, 47, 48], [30, 31], [33, 34, 42, 43, 51], [40, 41, 49], [44, 53], [45, 46, 54], [50, 58, 59], [52, 61], [55, 56, 65], [57, 66], [60, 69, 70], [62, 71], [63, 72], [64, 73, 74, 75], [67, 68, 76, 77], [78, 79, 80]], "sums": [12, 16, 18, 13, 15, 21, 16, 24, 21, 4, 18, 16, 7, 26, 10, 15, 17, 18, 9, 13, 7, 16, 9, 7, 25, 18, 14], "count": 2, "other": [3, 7, 4, 9, 6, 8, 5, 1, 2, 1, 9, 5, 3, 4, 2, 7, 8, 6, 8, 2, 6, 1, 5, 7, 9, 4, 3, 6, 8, 7, 4, 3, 9, 2, 5, 1, 4, 5, 3, 8, 2, 1, 6, 9, 7, 9, 1, 2, 6, 7, 5, 4, 3, 8, 7, 3, 1, 2, 9, 4, 8, 6, 5, 2, 6, 9, 5, 8, 3, 1, 7, 4, 5, 4, 8, 7, 1, 6, 3, 2, 9], "diff": [0, 4, 5, 7, 8, 9, 12, 13, 14, 16, 17, 30, 31], "candidates": [0, 3, 4, 5, 12], "k": 5, "focus": 7, "tree": {"edges": [[8, 7], [16, 7], [17, 8], [25, 16]], "cut": [8, 7], "size": 2}, "parts": [[8, 17], [7, 16, 25]]}, {"cages": [[0, 9, 18], [1, 10], [2, 3, 11], [4, 12, 13], [5, 6, 14], [8, 17], [7, 16, 25], [15, 24], [19, 20, 21, 28, 29], [22, 23, 32], [26, 35], [27, 36, 37, 38], [39, 47, 48], [30, 31], [33, 34, 42, 43, 51], [40, 41, 49], [44, 53], [45, 46, 54], [50, 58, 59], [52, 61], [55, 56, 65], [57, 66], [60, 69, 70], [62, 71], [63, 72], [64, 73, 74, 75], [67, 68, 76, 77], [78, 79, 80]], "sums": [12, 16, 18, 13, 15, 8, 13, 16, 24, 21, 4, 18, 16, 7, 26, 10, 15, 17, 18, 9, 13, 7, 16, 9, 7, 25, 18, 14], "count": 2, "other": [3, 7, 4, 9, 6, 8, 5, 1, 2, 1, 9, 5, 3, 4, 2, 7, 8, 6, 8, 2, 6, 1, 5, 7, 9, 4, 3, 6, 8, 7, 4, 3, 9, 2, 5, 1, 4, 5, 3, 8, 2, 1, 6, 9, 7, 9, 1, 2, 6, 7, 5, 4, 3, 8, 7, 3, 1, 2, 9, 4, 8, 6, 5, 2, 6, 9, 5, 8, 3, 1, 7, 4, 5, 4, 8, 7, 1, 6, 3, 2, 9], "diff": [0, 4, 5, 7, 8, 9, 12, 13, 14, 16, 17, 30, 31], "candidates": [0, 3, 4, 5, 6, 13], "k": 0, "focus": 0, "tree": {"edges": [[9, 0], [18, 9]], "cut": [9, 0], "size": 2}, "parts": [[9, 18], [0]]}, {"cages": [[9, 18], [0], [1, 10], [2, 3, 11], [4, 12, 13], [5, 6, 14], [8, 17], [7, 16, 25], [15, 24], [19, 20, 21, 28, 29], [22, 23, 32], [26, 35], [27, 36, 37, 38], [39, 47, 48], [30, 31], [33, 34, 42, 43, 51], [40, 41, 49], [44, 53], [45, 46, 54], [50, 58, 59], [52, 61], [55, 56, 65], [57, 66], [60, 69, 70], [62, 71], [63, 72], [64, 73, 74, 75], [67, 68, 76, 77], [78, 79, 80]], "sums": [11, 1, 16, 18, 13, 15, 8, 13, 16, 24, 21, 4, 18, 16, 7, 26, 10, 15, 17, 18, 9, 13, 7, 16, 9, 7, 25, 18, 14], "count": 1}]}
+]</script>
+<script>
+const TRACES = JSON.parse(document.getElementById('data').textContent);
+const CODE = [
+  ['def <span class="fn">_make_unique</span>(cages, solution):'],
+  ['    <span class="kw">while</span> True:'],
+  ['        count, found = <span class="fn">count_solutions</span>(cages, _sums(cages, solution), limit=<span class="nu">2</span>)'],
+  ['        <span class="kw">if</span> count == <span class="nu">1</span>:'],
+  ['            <span class="kw">return</span> cages'],
+  ['        other = <span class="fn">next</span>(s <span class="kw">for</span> s <span class="kw">in</span> found <span class="kw">if</span> s != solution)'],
+  ['        diff = [i <span class="kw">for</span> i <span class="kw">in</span> <span class="fn">range</span>(<span class="nu">81</span>) <span class="kw">if</span> other[i] != solution[i]]'],
+  ['        <span class="cm"># split the biggest cage that contains a cell where the solutions disagree</span>'],
+  ['        k = <span class="fn">max</span>('],
+  ['            (k <span class="kw">for</span> k, cage <span class="kw">in</span> <span class="fn">enumerate</span>(cages) <span class="kw">if</span> <span class="fn">len</span>(cage) > <span class="nu">1</span> <span class="kw">and</span> <span class="fn">any</span>(c <span class="kw">in</span> cage <span class="kw">for</span> c <span class="kw">in</span> diff)),'],
+  ['            key=<span class="kw">lambda</span> k: (<span class="fn">len</span>(cages[k]), -k),'],
+  ['        )'],
+  ['        focus = <span class="fn">next</span>(c <span class="kw">for</span> c <span class="kw">in</span> diff <span class="kw">if</span> c <span class="kw">in</span> cages[k])'],
+  ['        cages = <span class="fn">_split</span>(cages, k, focus)'],
+];
+const codeEl = document.getElementById('code');
+codeEl.innerHTML = '<span style="display:inline-block;min-width:100%">' + CODE.map((l,i)=>`<span class="ln" data-i="${i}">${l[0]}</span>`).join('') + '</span>';
+
+const LINES = {solve:[1,2], done:[3,4], other:[5], diff:[6], cands:[8,9], pick:[8,10,11], focus:[12], tree:[13], result:[13]};
+const TITLES = {solve:'Count solutions', done:'Unique, so return', other:'Get the other solution', diff:'Find where they differ',
+  cands:'Find candidate cages', pick:'Pick the biggest cage', focus:'Pick the focus cell', tree:'split_cage: BFS tree and cut', result:'Replace the cage with two halves'};
+
+const sel = document.getElementById('example');
+TRACES.forEach((t,i)=>{const o=document.createElement('option');o.value=i;
+  const r=t.steps.length-1;o.textContent=`${t.level} · seed ${t.seed} (${r} split${r==1?'':'s'})`;sel.appendChild(o)});
+sel.value = 1;
+
+let T, phases, idx = 0, timer = null;
+function build(){
+  T = TRACES[+sel.value];
+  phases = [];
+  T.steps.forEach((s,i)=>{
+    const last = i === T.steps.length-1;
+    const seq = last ? ['solve','done'] : ['solve','other','diff','cands','pick','focus','tree','result'];
+    seq.forEach(p=>phases.push({p, i}));
+  });
+  idx = 0;
+  const tl = document.getElementById('timeline');
+  tl.innerHTML = T.steps.map((s,i)=> i<T.steps.length-1
+     ? `<span class="chip" data-r="${i}">round ${i+1}</span>` : `<span class="chip done" data-r="${i}">✓ unique</span>`).join('');
+  tl.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{stop();idx=phases.findIndex(ph=>ph.i==+c.dataset.r);render()});
+  render();
+}
+
+const S = 44, O = 8;
+const NS = 'http://www.w3.org/2000/svg';
+const rc = i => [Math.floor(i/9), i%9];
+const cx = i => O + (i%9)*S + S/2, cy = i => O + Math.floor(i/9)*S + S/2;
+const where = i => `cell ${i} (row ${Math.floor(i/9)}, col ${i%9})`;
+function el(tag, attrs, parent){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);parent&&parent.appendChild(e);return e}
+
+function drawBoard(st){
+  const svg = document.getElementById('board'); svg.innerHTML = '';
+  const {cages, fills, rings, tree, diffPair, showSums} = st;
+  const owner = new Array(81).fill(-1); cages.forEach((c,k)=>c.forEach(x=>owner[x]=k));
+  el('rect',{x:O,y:O,width:9*S,height:9*S,fill:'var(--card)'},svg);
+  // fills
+  for(let i=0;i<81;i++){ const f = fills[i]; if(f) el('rect',{x:O+(i%9)*S,y:O+Math.floor(i/9)*S,width:S,height:S,fill:f,style:'transition:fill .3s'},svg); }
+  // grid
+  for(let j=0;j<=9;j++){
+    const w = j%3===0 ? 2 : 1, col = j%3===0 ? 'var(--box)' : 'var(--grid)';
+    el('line',{x1:O+j*S,y1:O,x2:O+j*S,y2:O+9*S,stroke:col,'stroke-width':w},svg);
+    el('line',{x1:O,y1:O+j*S,x2:O+9*S,y2:O+j*S,stroke:col,'stroke-width':w},svg);
+  }
+  // cage outlines (inset, dashed)
+  const d = 4, same = (a,r,c)=> r>=0&&r<9&&c>=0&&c<9 && owner[r*9+c]===owner[a];
+  let path = '';
+  for(let i=0;i<81;i++){
+    const [r,c] = rc(i), x0=O+c*S, y0=O+r*S, x1=x0+S, y1=y0+S;
+    // sides: [dr,dc] of neighbour; segment endpoints along perpendicular
+    const sides = [[-1,0],[1,0],[0,-1],[0,1]];
+    for(const [dr,dc] of sides){
+      if(same(i,r+dr,c+dc)) continue;
+      if(dr!==0){ // horizontal segment
+        const y = dr<0 ? y0+d : y1-d;
+        const ext = (pc)=> !same(i,r,c+pc) ? -d : (same(i,r+dr,c+pc) ? d : 0);
+        path += `M${x0-ext(-1)} ${y}H${x1+ext(1)}`;
+      } else {
+        const x = dc<0 ? x0+d : x1-d;
+        const ext = (pr)=> !same(i,r+pr,c) ? -d : (same(i,r+pr,c+dc) ? d : 0);
+        path += `M${x} ${y0-ext(-1)}V${y1+ext(1)}`;
+      }
+    }
+  }
+  el('path',{d:path,fill:'none',stroke:'var(--ink)','stroke-width':1.3,'stroke-dasharray':'3 2.5',opacity:.8},svg);
+  // digits
+  const showDigits = document.getElementById('digits').checked;
+  for(let i=0;i<81;i++){
+    if(diffPair && diffPair.has(i)){
+      el('text',{x:cx(i)-5,y:cy(i)+8,'text-anchor':'middle','font-size':19,'font-weight':600,fill:'var(--ink)'},svg).textContent=T.solution[i];
+      el('text',{x:cx(i)+11,y:cy(i)+14,'text-anchor':'middle','font-size':12,'font-weight':700,fill:'var(--bad)'},svg).textContent=diffPair.get(i);
+    } else if(showDigits){
+      el('text',{x:cx(i),y:cy(i)+7,'text-anchor':'middle','font-size':18,fill:'var(--muted)',opacity:.55},svg).textContent=T.solution[i];
+    }
+  }
+  // sums
+  if(showSums!==false) cages.forEach((cg)=>{
+    const m = Math.min(...cg), s = cg.reduce((a,x)=>a+T.solution[x],0);
+    const x = O+(m%9)*S+3, y = O+Math.floor(m/9)*S+2, w = String(s).length*6.4+4;
+    el('rect',{x,y,width:w,height:12,fill:fills[m]||'var(--card)'},svg);
+    el('text',{x:x+2,y:y+10,'font-size':10.5,'font-weight':600,fill:'var(--ink)'},svg).textContent=s;
+  });
+  // tree
+  if(tree){
+    tree.edges.forEach(([a,b])=>{
+      const cut = (a===tree.cut[0]&&b===tree.cut[1]);
+      el('line',{x1:cx(a),y1:cy(a),x2:cx(b),y2:cy(b),stroke:cut?'var(--bad)':'var(--accent)','stroke-width':cut?3:2.5,
+        'stroke-dasharray':cut?'4 3':'', 'stroke-linecap':'round'},svg);
+      el('circle',{cx:cx(a),cy:cy(a),r:3.5,fill:'var(--accent)'},svg);
+      if(cut){ const t = el('text',{x:(cx(a)+cx(b))/2,y:(cy(a)+cy(b))/2+6,'text-anchor':'middle','font-size':18,fill:'var(--bad)'},svg); t.textContent='✂'; }
+    });
+  }
+  // rings
+  (rings||[]).forEach(([i,color,w])=> el('rect',{x:O+(i%9)*S+2,y:O+Math.floor(i/9)*S+2,width:S-4,height:S-4,rx:5,fill:'none',stroke:color,'stroke-width':w||2},svg));
+}
+
+function sumOf(cells){return cells.reduce((a,x)=>a+T.solution[x],0)}
+function fmtCells(c){return '['+c.join(', ')+']'}
+
+function render(){
+  const {p, i} = phases[idx];
+  const s = T.steps[i];
+  const nRounds = T.steps.length-1;
+  const fills = {}, rings = [];
+  let cages = s.cages, tree = null, diffPair = null, text = '';
+  const diffSet = new Set(s.diff||[]);
+  const vars = [];
+  const cand = s.candidates||[];
+  vars.push(['round', i < nRounds ? `${i+1} of ${nRounds}` : 'final check']);
+  vars.push(['len(cages)', cages.length]);
+
+  if(p==='solve'){
+    text = i===0 ? `Here are the cages straight from <code>build_cages</code>: ${cages.length} cages, each sum taken from the hidden solution. Now ask the solver for up to 2 solutions.`
+                 : `${cages.length} cages now. Run the solver again, still stopping at 2 solutions.`;
+    if(i===nRounds) text += ` It finds just one.`;
+  }
+  if(p==='done'){
+    text = `<b>count == 1.</b> The solver checked every possibility and only our grid fits. The puzzle is proven unique, so the function returns ${cages.length} cages${nRounds?` (${nRounds} more than it started with)`:''}.`;
+    vars.push(['count','1']);
+    T.solution.forEach((_,j)=>fills[j]='var(--ok-soft)');
+  }
+  if(p!=='solve' && p!=='done'){ vars.push(['count','2']); }
+  if(['other','diff','cands','pick','focus','tree'].includes(p)){
+    diffPair = new Map(s.diff.map(j=>[j,s.other[j]]));
+  }
+  if(p==='other'){
+    text = `<b>count == 2</b>, so the puzzle isn't unique yet. One grid in <code>found</code> is our solution; the other is another valid answer. Each cell where they differ shows <b>our digit</b> and, in small red, <span style="color:var(--bad)"><b>the other grid's digit</b></span>.`;
+  }
+  if(['diff','cands','pick','focus','tree'].includes(p)){
+    s.diff.forEach(j=>{fills[j]='var(--bad-soft)'; rings.push([j,'var(--bad)',1.5])});
+    vars.push(['diff', `${fmtCells(s.diff)}  (${s.diff.length} cells)`]);
+  }
+  if(p==='diff'){
+    text = `The two grids disagree on <b>${s.diff.length} cells</b>. Swapping those digits keeps every cage sum and every row, column and box valid, so the clues can't tell the two grids apart.`;
+  }
+  if(['cands','pick','focus','tree'].includes(p)){
+    const list = cand.map(k=>`${k}:${s.cages[k].length}`).join('  ');
+    vars.push(['candidates k:len', list]);
+  }
+  if(p==='cands'){
+    cand.forEach(k=>s.cages[k].forEach(j=>{ if(!diffSet.has(j)) fills[j]='var(--cand)'; }));
+    text = `Cages that touch a red cell and have more than one cell: <b>${cand.length} candidates</b>, with sizes ${cand.map(k=>s.cages[k].length).join(', ')}. Splitting any of them adds a new sum.`;
+  }
+  if(['pick','focus','tree'].includes(p)){
+    s.cages[s.k].forEach(j=>{ fills[j]= diffSet.has(j)? 'var(--bad-soft)' : 'var(--accent-soft)'; rings.push([j,'var(--accent)',2.5]) });
+    vars.push(['k', `${s.k}   cells ${fmtCells(s.cages[s.k])}, sum ${sumOf(s.cages[s.k])}`]);
+  }
+  if(p==='pick'){
+    const big = Math.max(...cand.map(k=>s.cages[k].length));
+    const ties = cand.filter(k=>s.cages[k].length===big);
+    text = `<code>max</code> by <code>(len, -k)</code>: the biggest candidate has <b>${big} cells</b>.` +
+      (ties.length>1 ? ` Cages ${ties.join(' and ')} are tied, so <code>-k</code> picks the lower index, <b>k = ${s.k}</b>.` : ` That's cage <b>k = ${s.k}</b> (sum ${sumOf(s.cages[s.k])}).`);
+  }
+  if(['focus','tree'].includes(p)){
+    rings.push([s.focus,'var(--ink)',3.5]);
+    vars.push(['focus', where(s.focus)]);
+  }
+  if(p==='focus'){
+    text = `<code>focus</code> is the first diff cell in cage ${s.k}: <b>${where(s.focus)}</b>. <code>split_cage</code> grows its tree from here.`;
+  }
+  if(p==='tree'){
+    tree = s.tree;
+    const n = s.cages[s.k].length;
+    text = `<code>split_cage</code> does a BFS over the cage starting at the focus cell, which gives a spanning tree (blue). It cuts the edge that splits the cells most evenly (✂): ${s.tree.size} | ${n - s.tree.size}. Since it cuts a tree, both halves stay connected.`;
+  }
+  if(p==='result'){
+    cages = T.steps[i+1].cages;
+    const [a,b] = s.parts;
+    a.forEach(j=>fills[j]='var(--partA)'); b.forEach(j=>fills[j]='var(--partB)');
+    const old = sumOf(s.cages[s.k]);
+    text = `Cage ${s.k} (sum <b>${old}</b>) becomes <b>${sumOf(a)}</b> + <b>${sumOf(b)}</b>. Each half has its own sum now, which is more for the solver to work with. Back to the top of the loop.` +
+      (a.length===1||b.length===1 ? ` <i>One half is a single cell, so that digit is now given away.</i>` : '');
+    vars.push(['split', `${fmtCells(s.cages[s.k])} → ${fmtCells(a)} + ${fmtCells(b)}`]);
+    vars[1] = ['len(cages)', `${s.cages.length} → ${cages.length}`];
+  }
+
+  drawBoard({cages, fills, rings, tree, diffPair});
+  document.querySelectorAll('#code .ln').forEach(l=>l.classList.toggle('on', LINES[p].includes(+l.dataset.i)));
+  document.getElementById('phase').textContent = `Step ${idx+1}/${phases.length} · ${TITLES[p]}`;
+  document.getElementById('text').innerHTML = text;
+  document.getElementById('vars').innerHTML = vars.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('');
+  document.querySelectorAll('#timeline .chip').forEach(c=>c.classList.toggle('on', +c.dataset.r===i));
+  document.getElementById('prev').disabled = idx===0;
+  document.getElementById('next').disabled = idx===phases.length-1;
+}
+
+function step(d){ idx = Math.max(0, Math.min(phases.length-1, idx+d)); render(); }
+function stop(){ clearTimeout(timer); timer=null; document.getElementById('play').textContent='▶ Play'; }
+function tick(){
+  if(idx>=phases.length-1){ stop(); return; }
+  step(1);
+  timer = setTimeout(tick, 2600 / +document.getElementById('speed').value);
+}
+document.getElementById('play').onclick = ()=>{
+  if(timer){ stop(); return; }
+  if(idx>=phases.length-1){ idx=0; render(); }
+  document.getElementById('play').textContent='❚❚ Pause';
+  timer = setTimeout(tick, 1400 / +document.getElementById('speed').value);
+};
+document.getElementById('next').onclick = ()=>{stop();step(1)};
+document.getElementById('prev').onclick = ()=>{stop();step(-1)};
+document.getElementById('restart').onclick = ()=>{stop();idx=0;render()};
+document.getElementById('digits').onchange = render;
+sel.onchange = ()=>{stop();build()};
+document.addEventListener('keydown', e=>{
+  if(e.target.tagName==='SELECT'||e.target.tagName==='INPUT') return;
+  if(e.key==='ArrowRight'){stop();step(1)} else if(e.key==='ArrowLeft'){stop();step(-1)}
+  else if(e.key===' '){e.preventDefault();document.getElementById('play').click()}
+});
+build();
+</script>
+</body>
+</html>
