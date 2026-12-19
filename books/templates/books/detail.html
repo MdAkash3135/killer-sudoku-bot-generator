@@ -1,0 +1,55 @@
+{% extends "books/base.html" %}
+{% block title %}{{ book.display_title }} · Killer Sudoku Books{% endblock %}
+{% block content %}
+<p><a href="{% url 'books:index' %}" class="muted">← All books</a></p>
+
+<section class="card" data-detail-book="{{ book.pk }}">
+  <div class="detail-head">
+    <div>
+      <h1>{{ book.display_title }}</h1>
+      <p class="muted">
+        <span class="tag tag-{{ book.level }}">{{ book.get_level_display }}</span>
+        {{ book.quantity }} puzzles · seed {{ book.base_seed }} · created {{ book.created_at|date:"M j, Y H:i" }}
+        {% if book.duration_seconds %} · built in {{ book.duration_seconds|floatformat:1 }}s{% endif %}
+      </p>
+    </div>
+    <div class="actions">
+      <a class="btn btn-primary js-download" href="{% url 'books:pdf' book.pk %}?download=1" {% if not book.pdf %}hidden{% endif %}>Download PDF</a>
+      <a class="btn js-view" href="{% url 'books:pdf' book.pk %}" target="_blank" rel="noopener" {% if not book.pdf %}hidden{% endif %}>Open</a>
+    </div>
+  </div>
+
+  {% include "books/_progress.html" %}
+
+  <div class="error js-error" {% if not book.error %}hidden{% endif %}>
+    <span class="js-error-text">{{ book.error }}</span>
+    <form method="post" action="{% url 'books:retry' book.pk %}" class="inline">{% csrf_token %}<button class="btn btn-small">Retry</button></form>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Puzzles</h2>
+  <p class="muted small">Each row is one <code>killer_engine.generate(level, seed)</code> result that passed <code>verify()</code>. The same seed always rebuilds the same puzzle.</p>
+  <div class="table-wrap">
+    <table class="puzzles">
+      <thead><tr><th>#</th><th>Seed</th><th>Cages</th><th>Difficulty score</th><th>Unique</th><th></th></tr></thead>
+      <tbody id="puzzle-rows" data-json-url="{% url 'books:puzzle_json' book.pk 0 %}">
+        {% for p in puzzles %}
+          <tr data-number="{{ p.number }}">
+            <td>{{ p.number }}</td>
+            <td><code>{{ p.seed }}</code></td>
+            <td>{{ p.data.cages|length }}</td>
+            <td>{{ p.score }}</td>
+            <td>{% if p.verified %}<span class="ok">✓ verified</span>{% endif %}</td>
+            <td><a href="{% url 'books:puzzle_json' book.pk p.number %}" target="_blank" rel="noopener">JSON</a></td>
+          </tr>
+        {% empty %}
+          <tr class="js-empty"><td colspan="6" class="muted">Puzzles appear here as they are generated.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<div class="danger-zone">{% include "books/_delete_form.html" %}</div>
+{% endblock %}

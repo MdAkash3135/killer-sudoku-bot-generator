@@ -1,0 +1,6 @@
+<form method="post" action="{% url 'books:delete' book.pk %}" class="inline js-delete" data-book-id="{{ book.pk }}"
+      data-confirm-done="Delete “{{ book.display_title }}” and its PDF?"
+      data-confirm-running="“{{ book.display_title }}” is still being built. Stop it and delete it?"
+      data-finished="{{ book.is_finished|yesno:'1,0' }}">
+  {% csrf_token %}<button type="submit" class="btn btn-danger btn-small">{{ label|default:"Delete book" }}</button>
+</form>

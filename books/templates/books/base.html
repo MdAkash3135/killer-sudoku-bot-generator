@@ -1,0 +1,32 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Killer Sudoku Books{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'books/app.css' %}">
+</head>
+<body data-ws-url="/ws/books/">
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="{% url 'books:index' %}">
+        <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><rect x="1" y="1" width="20" height="20" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 1v20M14 1v20M1 8h20M1 14h20" stroke="currentColor" stroke-width="1" opacity=".5"/><rect x="3.5" y="3.5" width="8" height="8" fill="none" stroke="currentColor" stroke-dasharray="2 1.5"/></svg>
+        Killer Sudoku Books
+      </a>
+      <span class="live" id="live-indicator" title="WebSocket connection"><i></i><span>connecting…</span></span>
+    </div>
+  </header>
+
+  <main class="wrap">
+    {% if messages %}
+      <div class="flash-list">
+        {% for m in messages %}<div class="flash flash-{{ m.tags }}">{{ m }}</div>{% endfor %}
+      </div>
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+  <script src="{% static 'books/app.js' %}"></script>
+</body>
+</html>

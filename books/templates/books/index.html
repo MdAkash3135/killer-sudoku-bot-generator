@@ -1,0 +1,75 @@
+{% extends "books/base.html" %}
+{% block content %}
+<div class="layout">
+  <section class="card">
+    <h1>Generate a book</h1>
+    <p class="muted">Every puzzle is proven to have exactly one solution before it goes into the book.</p>
+
+    <form method="post" class="form" novalidate>
+      {% csrf_token %}
+      {% if form.non_field_errors %}<div class="error">{{ form.non_field_errors }}</div>{% endif %}
+
+      <fieldset>
+        <legend>Level</legend>
+        <div class="levels">
+          {% for radio in form.level %}
+            <label class="level-option">
+              {{ radio.tag }}
+              <span><b>{{ radio.choice_label }}</b>
+                <small>{% cycle "singles & cage combinations" "+ innies/outies, naked pairs" "+ permutations, pointing, hidden pairs…" %}</small>
+              </span>
+            </label>
+          {% endfor %}
+        </div>
+        {% if form.level.errors %}<div class="error">{{ form.level.errors }}</div>{% endif %}
+      </fieldset>
+
+      <div class="field">
+        <label for="{{ form.quantity.id_for_label }}">Number of puzzles</label>
+        {{ form.quantity }}
+        {% if form.quantity.errors %}<div class="error">{{ form.quantity.errors }}</div>{% endif %}
+      </div>
+
+      <details class="more" {% if form.title.errors or form.base_seed.errors %}open{% endif %}>
+        <summary>More options</summary>
+        <div class="field">
+          <label for="{{ form.title.id_for_label }}">{{ form.title.label }}</label>
+          {{ form.title }}
+        </div>
+        <div class="field">
+          <label for="{{ form.base_seed.id_for_label }}">{{ form.base_seed.label }}</label>
+          {{ form.base_seed }}
+          <small class="muted">{{ form.base_seed.help_text }}</small>
+          {% if form.base_seed.errors %}<div class="error">{{ form.base_seed.errors }}</div>{% endif %}
+        </div>
+      </details>
+
+      <button type="submit" class="btn btn-primary">Generate book</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Books</h2>
+    {% if books %}
+      <ul class="book-list">
+        {% for book in books %}
+          <li class="book-row">
+            <div class="book-row-head">
+              <a href="{{ book.get_absolute_url }}"><b>{{ book.display_title }}</b></a>
+              <span class="tag tag-{{ book.level }}">{{ book.get_level_display }}</span>
+              <span class="muted small">{{ book.created_at|date:"M j, H:i" }}</span>
+              <div class="row-actions">
+                <a class="btn btn-small js-download" href="{% url 'books:pdf' book.pk %}?download=1" {% if not book.pdf %}hidden{% endif %}>PDF</a>
+                {% include "books/_delete_form.html" with label="Delete" %}
+              </div>
+            </div>
+            {% include "books/_progress.html" %}
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="muted empty">No books yet. Pick a level and a quantity, then click <b>Generate book</b>.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

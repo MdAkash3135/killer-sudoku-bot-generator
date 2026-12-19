@@ -1,0 +1,8 @@
+<div class="progress" data-book-id="{{ book.pk }}" data-status="{{ book.status }}" data-finished="{{ book.is_finished|yesno:'1,0' }}">
+  <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ book.percent }}"><i style="width: {{ book.percent }}%"></i></div>
+  <div class="progress-meta">
+    <span class="badge badge-{{ book.status }} js-status">{{ book.get_status_display }}</span>
+    <span class="muted js-count">{{ book.progress }} / {{ book.quantity }} puzzles</span>
+    <span class="muted js-percent">{{ book.percent }}%</span>
+  </div>
+</div>
